@@ -19,3 +19,12 @@ export type ResultAsyncFn<
 	TInput extends any[] = any[],
 	TResult extends Promise<ReturnResult<any, any>> = Promise<ReturnResult<any, any>>
 > = (...args: TInput) => TResult;
+
+export type UnwrapResult<TResult extends ReturnResult<any, any>> =
+	TResult extends Ok<infer TValue>
+		? TValue extends ReturnResult<any, any>
+			? 0 extends 1 & TValue
+				? TResult
+				: UnwrapResult<TValue>
+			: TResult
+		: TResult;

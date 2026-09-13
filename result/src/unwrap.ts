@@ -1,14 +1,5 @@
 import type { Ok } from "./ok";
-import type { ReturnResult } from "./result.types";
-
-export type UnwrapResult<TResult extends ReturnResult<any, any>> =
-	TResult extends Ok<infer TValue>
-		? TValue extends ReturnResult<any, any>
-			? 0 extends 1 & TValue
-				? TResult
-				: UnwrapResult<TValue>
-			: TResult
-		: TResult;
+import type { ReturnResult, UnwrapResult } from "./result.types";
 
 export function unwrap<TResult extends ReturnResult<any, any>>(
 	result: TResult
