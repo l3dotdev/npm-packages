@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { ABAC } from "../src/abac";
 
 type User = { id: number; username: string; email: string; role: "admin" | "user" };

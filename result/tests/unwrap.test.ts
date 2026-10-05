@@ -1,4 +1,5 @@
 import { describe, it, expect, expectTypeOf } from "vitest";
+
 import { Result, type Err, type Ok } from "../src";
 
 describe("Unwrap tests", () => {

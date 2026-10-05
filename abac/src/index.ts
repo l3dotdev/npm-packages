@@ -1,4 +1,4 @@
-/* eslint-disable import/export */
+/* eslint-disable import-x/export */
 export type * from "./abac.js";
 export { ABAC } from "./abac.js";
 export type * from "./action.js";

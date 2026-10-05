@@ -1,13 +1,13 @@
 import { err, ok } from "@l3dev/api-result";
 import type { RequestEvent } from "@sveltejs/kit";
-import { z } from "zod";
+import * as z from "zod";
 
 import { createRouteBuilder } from "../../../src/server";
 
 type Event = RequestEvent<{ resource: string }, "/api/[resource]">;
 
 export const ParamsSchema = z.object({
-	token: z.string()
+	token: z.string().trim()
 });
 
 export default createRouteBuilder<Event>()

@@ -1,5 +1,5 @@
 import type { ResponseResult } from "@l3dev/api-result";
-import type { z } from "zod";
+import type * as z from "zod";
 
 import type { AnyRouteMetadata, EndpointHandler, UnsetMarker } from "./types.internal";
 

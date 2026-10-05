@@ -8,7 +8,7 @@ export const api = createAPI({
 	}
 });
 
-const response = await api.request(api.resource, {
+await api.request(api.resource, {
 	method: "GET",
 	params: {
 		resource: "dogs"

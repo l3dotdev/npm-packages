@@ -1,6 +1,6 @@
 import type { RedirectResponse } from "@l3dev/api-result";
 import { err } from "@l3dev/result";
-import type { z } from "zod";
+import type * as z from "zod";
 
 import type { Route } from "../types.js";
 import type { RouteHook } from "./route-hook.js";

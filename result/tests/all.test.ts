@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+
 import { Result } from "../src";
 
 describe("All tests", () => {

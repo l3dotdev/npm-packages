@@ -1,6 +1,6 @@
 import { ApiResult, type ResponseResult } from "@l3dev/api-result";
 import { redirect, type RequestHandler } from "@sveltejs/kit";
-import { z } from "zod";
+import * as z from "zod";
 
 import type { Method } from "../types.internal.js";
 import type { Endpoint, Route } from "../types.js";
