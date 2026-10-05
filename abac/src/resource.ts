@@ -23,9 +23,10 @@ export type AnyResourceContext = {
 	ownable: boolean;
 };
 
-export class Resource<TName extends string, TContext extends ResourceContext = AnyResourceContext>
-	implements IMeta
-{
+export class Resource<
+	TName extends string,
+	TContext extends ResourceContext = AnyResourceContext
+> implements IMeta {
 	private _name: TName;
 	private _title: string | null = null;
 	private _description: string | null = null;

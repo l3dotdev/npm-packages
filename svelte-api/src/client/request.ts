@@ -54,9 +54,9 @@ type InputZodError<TRouteHook extends RouteHook<any>, TMethod extends Method> =
 export function createRequest(baseUrl: string) {
 	return async function request<
 		TRouteHook extends RouteHook<any>,
-		TMethod extends TRouteHook extends RouteHook<infer TRoute>
+		TMethod extends (TRouteHook extends RouteHook<infer TRoute>
 			? Exclude<keyof TRoute, symbol | number>
-			: never
+			: never)
 	>(route: TRouteHook, request: Request<TRouteHook, TMethod>) {
 		const url = route.buildUrl(request.params, baseUrl);
 

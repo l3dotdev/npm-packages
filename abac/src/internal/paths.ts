@@ -60,14 +60,13 @@ export type OwnableWildcardActionPaths<TResources extends ResourceMap> = {
 		infer TResourceContext
 	>
 		? TResourceContext["ownable"] extends true
-			?
-					| `${resourceName}:*`
-					| (TResources[resourceName]["subResources"] extends UnsetMarker
-							? never
-							: `${resourceName}.${OwnableWildcardActionPaths<TResources[resourceName]["subResources"]>}`)
-					| (TResources[resourceName]["actions"] extends UnsetMarker
-							? never
-							: `${resourceName}${ActionNamesWithWildcards<TResources[resourceName]["actions"]>}`)
+			? | `${resourceName}:*`
+				| (TResources[resourceName]["subResources"] extends UnsetMarker
+						? never
+						: `${resourceName}.${OwnableWildcardActionPaths<TResources[resourceName]["subResources"]>}`)
+				| (TResources[resourceName]["actions"] extends UnsetMarker
+						? never
+						: `${resourceName}${ActionNamesWithWildcards<TResources[resourceName]["actions"]>}`)
 			: never
 		: never;
 }[Extract<keyof TResources, string>];

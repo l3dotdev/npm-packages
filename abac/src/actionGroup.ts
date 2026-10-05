@@ -16,8 +16,7 @@ export type AnyActionGroupContext = {
 export class ActionGroup<
 	TName extends string,
 	TContext extends ActionGroupContext = AnyActionGroupContext
-> implements IMeta
-{
+> implements IMeta {
 	private _name: TName;
 	private _title: string | null = null;
 	private _description: string | null = null;

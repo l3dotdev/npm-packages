@@ -27,9 +27,7 @@ const ERROR_STATUS = {
 } as const;
 
 type ErrStatus =
-	| keyof typeof ERROR_STATUS
-	| (typeof ERROR_STATUS)[keyof typeof ERROR_STATUS]
-	| (number & {});
+	keyof typeof ERROR_STATUS | (typeof ERROR_STATUS)[keyof typeof ERROR_STATUS] | (number & {});
 type ErrStatusCode = (typeof ERROR_STATUS)[keyof typeof ERROR_STATUS] | (number & {});
 
 type ErrStatusToCode<TStatus extends ErrStatus> = TStatus extends keyof typeof ERROR_STATUS

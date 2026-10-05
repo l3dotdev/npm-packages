@@ -95,10 +95,7 @@ export type GrantedPermissionsResolver<
 
 export type PermissionOptions<TActionPath extends string, TAction extends Action<any, any>> = {
 	grantedPermissions?:
-		| "all"
-		| string[]
-		| Set<string>
-		| GrantedPermissionsResolver<TActionPath, TAction>;
+		"all" | string[] | Set<string> | GrantedPermissionsResolver<TActionPath, TAction>;
 	checkOwnership?: (ctx: InferActionRuleCtx<TAction>) => boolean;
 };
 

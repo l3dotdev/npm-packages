@@ -7,8 +7,7 @@ export type ResultErrorDefinition<TType, TContext> = {
 };
 
 export type ReturnResult<TValue, TError extends ResultErrorDefinition<any, any>> =
-	| Ok<TValue>
-	| Err<TError["type"], TError["context"]>;
+	Ok<TValue> | Err<TError["type"], TError["context"]>;
 
 export type ResultFn<
 	TInput extends any[] = any[],
