@@ -28,6 +28,6 @@
 		"url": "https://github.com/l3dotdev/npm-packages.git"
 	},
 	"devDependencies": {
-		"vitest": "^4.0.15"
+		"vitest": "catalog:"
 	}
 }

@@ -1,27 +1,33 @@
 {
-	"name": "l3dev-packages",
-	"version": "0.0.0",
-	"private": true,
-	"type": "module",
-	"scripts": {
-		"lint": "prettier --check . && eslint .",
-		"lint-fix": "prettier --check --write . && eslint . --fix",
-		"format": "prettier --write ."
-	},
-	"devDependencies": {
-		"@eslint/js": "catalog:eslint",
-		"@types/node": "^24.3.1",
-		"eslint": "catalog:eslint",
-		"eslint-config-prettier": "catalog:eslint",
-		"eslint-import-resolver-typescript": "catalog:eslint",
-		"eslint-plugin-import-x": "catalog:eslint",
-		"eslint-plugin-svelte": "catalog:eslint",
-		"eslint-plugin-zod": "catalog:eslint",
-		"globals": "^16.0.0",
-		"prettier": "catalog:prettier",
-		"prettier-plugin-svelte": "catalog:prettier",
-		"tsx": "^4.23.15",
-		"typescript": "catalog:",
-		"typescript-eslint": "catalog:eslint"
-	}
+  "name": "l3dev-packages",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "pnpm format:check && nx run-many -t lint",
+    "lint-fix": "pnpm format && nx run-many -t lint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "nx": "nx",
+    "test": "nx run-many -t test --no-watch"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:eslint",
+    "@nx/eslint": "23.2.1",
+    "@nx/vitest": "23.2.1",
+    "@types/node": "^24.3.1",
+    "eslint": "catalog:eslint",
+    "eslint-config-prettier": "catalog:eslint",
+    "eslint-import-resolver-typescript": "catalog:eslint",
+    "eslint-plugin-import-x": "catalog:eslint",
+    "eslint-plugin-svelte": "catalog:eslint",
+    "eslint-plugin-zod": "catalog:eslint",
+    "globals": "^16.0.0",
+    "nx": "23.2.1",
+    "prettier": "catalog:prettier",
+    "prettier-plugin-svelte": "catalog:prettier",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:eslint"
+  }
 }

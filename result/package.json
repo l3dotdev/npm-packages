@@ -43,6 +43,6 @@
 		"zod": "^4.1.12"
 	},
 	"devDependencies": {
-		"vitest": "^4.0.16"
+		"vitest": "catalog:"
 	}
 }
