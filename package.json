@@ -9,19 +9,21 @@
 		"format": "prettier --write ."
 	},
 	"devDependencies": {
-		"@types/eslint": "^9.6.1",
-		"@types/node": "^22.14.1",
-		"eslint": "^9.24.0",
-		"eslint-config-prettier": "^9.1.0",
-		"eslint-import-resolver-typescript": "^3.10.0",
-		"eslint-plugin-import": "^2.31.0",
-		"eslint-plugin-svelte": "^3.5.1",
+		"@eslint/js": "catalog:eslint",
+		"@types/node": "^24.3.1",
+		"eslint": "catalog:eslint",
+		"eslint-config-prettier": "catalog:eslint",
+		"eslint-import-resolver-typescript": "catalog:eslint",
+		"eslint-plugin-import": "catalog:eslint",
+		"eslint-plugin-import-x": "catalog:eslint",
+		"eslint-plugin-svelte": "catalog:eslint",
+		"eslint-plugin-zod": "catalog:eslint",
 		"globals": "^16.0.0",
-		"prettier": "^3.5.3",
-		"prettier-plugin-svelte": "^3.3.3",
-		"prettier-plugin-tailwindcss": "^0.6.11",
-		"tsx": "^4.19.3",
-		"typescript": "^5.8.3",
-		"typescript-eslint": "^8.29.1"
+		"prettier": "catalog:prettier",
+		"prettier-plugin-svelte": "catalog:prettier",
+		"prettier-plugin-tailwindcss": "catalog:prettier",
+		"tsx": "^4.23.15",
+		"typescript": "catalog:",
+		"typescript-eslint": "catalog:eslint"
 	}
 }
