@@ -1,64 +1,84 @@
-import eslint from "@eslint/js";
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
 import prettier from "eslint-config-prettier";
-import importPlugin from "eslint-plugin-import";
 import svelte from "eslint-plugin-svelte";
+import zod from "eslint-plugin-zod";
 import globals from "globals";
-import tseslint from "typescript-eslint";
-import "eslint-import-resolver-typescript";
+import ts from "typescript-eslint";
+import importX from "eslint-plugin-import-x";
+import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 
-export default tseslint.config(
-	{
-		ignores: ["eslint.config.js", "vite.config.ts", "**/build/", "**/.svelte-kit/", "**/dist/"]
-	},
-	eslint.configs.recommended,
-	...tseslint.configs.recommended,
-	...svelte.configs["flat/recommended"],
+const svelteConfig = defineConfig({
+	languageOptions: {
+		globals: {
+			...globals.browser,
+			...globals.node
+		},
+		parserOptions: {
+			extraFileExtensions: [".svelte"],
+			parser: ts.parser
+		}
+	}
+});
+
+export default defineConfig(
+	globalIgnores([
+		"syncpack.config.ts",
+		"eslint.config.js",
+		"**/svelte.config.js",
+		"**/vite.config.ts",
+		"**/vitest.config.ts",
+		"**/.svelte-kit/",
+		"**/build/",
+		"**/dist/",
+		"**/_generated/"
+	]),
+	js.configs.recommended,
+	ts.configs.recommended,
+	importX.flatConfigs.recommended,
+	importX.flatConfigs.typescript,
+	zod.configs.recommended,
 	prettier,
-	...svelte.configs["flat/prettier"],
-	importPlugin.flatConfigs.recommended,
+
 	{
+		name: "ts",
+		languageOptions: {
+			parserOptions: {
+				projectService: true,
+				tsconfigRootDir: import.meta.dirname
+			}
+		},
+		settings: {
+			"import-x/resolver-next": [
+				createTypeScriptImportResolver({
+					project: "tsconfig.json"
+				})
+			]
+		}
+	},
+
+	{
+		name: "globals",
 		languageOptions: {
 			globals: {
 				...globals.browser,
-				...globals.node,
-				App: "readonly"
+				...globals.node
 			}
 		}
 	},
+
 	{
-		files: ["**/*.svelte"],
-		languageOptions: {
-			parserOptions: {
-				parser: tseslint.parser,
-				tsconfigRootDir: import.meta.dirname
-			}
-		}
-	},
-	{
-		settings: {
-			"import/parsers": {
-				"@typescript-eslint/parser": [".ts"]
-			},
-			"import/resolver": {
-				typescript: {
-					project: import.meta.dirname + "/*/tsconfig.json"
-				},
-				node: {
-					extensions: [".js", ".jsx", ".ts", ".tsx", ".svelte"]
-				}
-			}
-		}
-	},
-	{
+		name: "global/rules",
 		rules: {
-			"import/no-unresolved": [
+			"no-useless-assignment": "off",
+			"import-x/no-duplicates": "off",
+			"import-x/no-unresolved": [
 				"error",
 				{
-					ignore: ["^\\$app/.+", "^\\$env/.+"]
+					ignore: ["^virtual:.+"]
 				}
 			],
-			"import/no-duplicates": "off",
-			"import/order": [
+			"import-x/order": [
 				"warn",
 				{
 					groups: ["builtin", "external", "internal", ["sibling", "parent"], "index"],
@@ -70,14 +90,6 @@ export default tseslint.config(
 					pathGroups: [
 						{
 							pattern: "\$**",
-							group: "internal"
-						},
-						{
-							pattern: "$env/**",
-							group: "internal"
-						},
-						{
-							pattern: "$app/**",
 							group: "internal"
 						}
 					]
@@ -91,13 +103,38 @@ export default tseslint.config(
 					varsIgnorePattern: "^_",
 					caughtErrorsIgnorePattern: "^_"
 				}
-			]
+			],
+			"@typescript-eslint/no-namespace": "off",
+			"@typescript-eslint/no-empty-object-type": "off"
 		}
 	},
+
+	{
+		name: "svelte/rules",
+		files: ["**/*.{svelte,svelte.ts}"],
+		extends: [...svelte.configs.recommended, ...svelte.configs.prettier, svelteConfig],
+		languageOptions: {
+			parserOptions: {
+				// Extremely slow linting when set to true, see: https://github.com/sveltejs/eslint-plugin-svelte/issues/1084
+				projectService: false
+			}
+		},
+		rules: {
+			"no-undef": "off",
+			"svelte/no-navigation-without-resolve": [
+				"error",
+				{
+					ignoreLinks: true
+				}
+			],
+			"svelte/require-store-reactive-access": "off"
+		}
+	},
+
 	{
 		files: ["result/**/*.ts", "api-result/**/*.ts"],
 		rules: {
-			"import/extensions": ["error", "always", { ts: "never" }]
+			"import-x/extensions": ["error", "always", { ts: "never" }]
 		}
 	}
 );

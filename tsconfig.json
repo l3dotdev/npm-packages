@@ -1,0 +1,11 @@
+{
+	"files": [],
+	"references": [
+		{ "path": "./abac/tsconfig.json" },
+		{ "path": "./api-result/tsconfig.json" },
+		{ "path": "./drizzle-helpers/tsconfig.json" },
+		{ "path": "./mixins/tsconfig.json" },
+		{ "path": "./result/tsconfig.json" },
+		{ "path": "./svelte-api/tsconfig.json" }
+	]
+}
