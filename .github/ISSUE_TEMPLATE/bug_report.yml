@@ -16,7 +16,6 @@ body:
         - abac
         - api-result
         - drizzle-helpers
-        - event-buses
         - mixins
         - result
         - svelte-api
