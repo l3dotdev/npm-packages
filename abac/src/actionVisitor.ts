@@ -1,14 +1,12 @@
-import { Action } from "./action.js";
-import type { ActionGroup } from "./actionGroup.js";
-import type { ActionMap, ResourceMap } from "./internal/collections.js";
-import type { ActionFromPath, ActionPaths } from "./internal/paths.js";
-import type { Resource } from "./resource.js";
+import type { ActionMap, GenericAction } from "./Action.js";
+import type { GenericResource } from "./Resource.js";
+import type { ActionFromPath, ActionPaths } from "./types/paths.js";
 
-type TraverseContext = { stack: (Resource<any, any> | ActionGroup<any, any>)[]; path: string };
+type TraverseContext = { stack: readonly [...GenericResource[]]; path: string };
 
 type VisitContext = Readonly<TraverseContext> & {
-	action: Action<any, any>;
-	resource: Resource<any, any>;
+	action: GenericAction;
+	resource: GenericResource;
 };
 
 type Callback = (ctx: VisitContext) => any;
@@ -17,15 +15,12 @@ type Predicate = (ctx: VisitContext) => boolean;
 
 type Visit = (ctx: VisitContext) => void;
 
-export class ActionVisitor<TResources extends ResourceMap> {
-	private resources: TResources;
+export class ActionVisitor<Resources extends readonly [...GenericResource[]]> {
 	private callback: Callback = () => {};
 	private lastVisited: VisitContext | null = null;
 	private stop: boolean = false;
 
-	constructor(resources: TResources) {
-		this.resources = resources;
-	}
+	constructor(private resources: Resources) {}
 
 	public find(predicate: Predicate) {
 		this.start(predicate);
@@ -33,7 +28,7 @@ export class ActionVisitor<TResources extends ResourceMap> {
 		return this.stop ? this.lastVisited : null;
 	}
 
-	public findByPath<TActionPath extends ActionPaths<TResources>>(path: TActionPath) {
+	public findByPath<TActionPath extends ActionPaths<Resources>>(path: TActionPath) {
 		const ctx = this.find(({ path: ctxPath }) => path === ctxPath);
 		if (!ctx) {
 			return null;
@@ -41,7 +36,7 @@ export class ActionVisitor<TResources extends ResourceMap> {
 
 		return {
 			resource: ctx.resource,
-			action: ctx.action as ActionFromPath<TResources, TActionPath>
+			action: ctx.action as ActionFromPath<Resources, TActionPath>
 		};
 	}
 
@@ -53,38 +48,41 @@ export class ActionVisitor<TResources extends ResourceMap> {
 		this.stop = false;
 		this.callback = callback;
 
-		this.traverseResources(this.resources, {
-			stack: [],
-			path: ""
-		});
-	}
+		const resourceByName = new Map<string, GenericResource>(
+			this.resources.map((resource) => [resource.name, resource])
+		);
+		const stackCache = new Map<string, [...GenericResource[]]>();
 
-	private traverseResources(resources: ResourceMap, ctx: TraverseContext) {
-		for (const [name, resource] of Object.entries(resources)) {
+		for (const resource of this.resources) {
 			if (this.stop) {
 				break;
 			}
 
-			this.traverseResource(resource, {
-				stack: [...ctx.stack, resource],
-				path: ctx.path ? `${ctx.path}.${name}` : name
-			});
-		}
-	}
-
-	private traverseResource(resource: Resource<any, any>, ctx: TraverseContext) {
-		this.traverseActions(resource, resource.actions, ctx);
-		this.traverseResources(resource.subResources, ctx);
-	}
-
-	private traverseActions(resource: Resource<any, any>, actions: ActionMap, ctx: TraverseContext) {
-		for (const [name, action] of Object.entries(actions)) {
-			if (this.stop) {
-				break;
+			const path = (resource.name as string).split(".");
+			let stack: [...GenericResource[]] = [];
+			for (let i = path.length - 1; i > 0; i--) {
+				const cacheKey = path.slice(0, i).join(".");
+				if (stackCache.has(cacheKey)) {
+					stack = stackCache.get(cacheKey)!;
+					break;
+				}
 			}
 
-			if (action instanceof Action) {
-				const visited = { ...ctx, action, resource, path: `${ctx.path}:${name}` };
+			for (let i = stack.length + 1; i <= path.length; i++) {
+				const missingResourceName = path.slice(0, i).join(".");
+				const missingResource = resourceByName.get(missingResourceName);
+				if (missingResource) {
+					stack.push(missingResource);
+					stackCache.set(missingResourceName, [...stack]);
+				}
+			}
+
+			for (const [name, action] of Object.entries(resource.actions as ActionMap)) {
+				if (this.stop) {
+					break;
+				}
+
+				const visited = { action, resource, path: `${resource.name}:${name}`, stack };
 				this.lastVisited = visited;
 
 				const stop = this.callback(visited);
@@ -92,11 +90,6 @@ export class ActionVisitor<TResources extends ResourceMap> {
 					this.stop = true;
 					break;
 				}
-			} else {
-				this.traverseActions(resource, action.actions, {
-					stack: [...ctx.stack, action],
-					path: `${ctx.path}.${name}`
-				});
 			}
 		}
 	}

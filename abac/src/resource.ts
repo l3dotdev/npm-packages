@@ -1,49 +1,42 @@
-import { type Action, type RuleCtx } from "./action.js";
-import type { ActionGroup } from "./actionGroup.js";
-import type {
-	ActionMap,
-	ResourceMap,
-	ToActionMap,
-	UnionToResourceMap
-} from "./internal/collections.js";
-import type { Expand, UnsetMarker } from "./internal/core.js";
-import type { IMeta } from "./internal/meta.js";
+import type { Action, ActionMap, ToActionMap, RuleCtx, UnsetRuleCtx } from "./Action.js";
+import { Policy } from "./Policy.js";
+import type { Expand, UnsetMarker } from "./types/core.js";
+import type { IMeta } from "./types/meta.js";
 
-export type ResourceContext = {
-	ctx: RuleCtx;
-	actions: ActionMap | UnsetMarker;
-	subResources: ResourceMap | UnsetMarker;
-	ownable: boolean;
-};
-
-export type AnyResourceContext = {
-	ctx: RuleCtx;
-	actions: ActionMap;
-	subResources: ResourceMap;
-	ownable: boolean;
-};
+export type GenericResource = Resource<any, any, any, any>;
 
 export class Resource<
-	TName extends string,
-	TContext extends ResourceContext = AnyResourceContext
+	Name extends string,
+	Context extends RuleCtx = UnsetRuleCtx,
+	Actions extends ActionMap | UnsetMarker = UnsetMarker,
+	Ownable extends boolean = false
 > implements IMeta {
-	private _name: TName;
 	private _title: string | null = null;
 	private _description: string | null = null;
-	private _ownable: TContext["ownable"] = false;
-	private _actions: TContext["actions"] = {} as TContext["actions"];
-	private _subResources: TContext["subResources"] = {} as TContext["subResources"];
+	private _actions: Actions = {} as Actions;
+	private _ownable: Ownable = false as Ownable;
+	private _policies: Policy<[this]>[] = [];
 
-	constructor(name: TName) {
-		this._name = name;
-	}
-
-	public get name(): TName {
-		return this._name;
-	}
+	constructor(public readonly name: Name) {}
 
 	public get title(): string | null {
 		return this._title;
+	}
+
+	public get description(): string | null {
+		return this._description;
+	}
+
+	public get ownable(): Ownable {
+		return this._ownable;
+	}
+
+	get actions(): Actions {
+		return this._actions;
+	}
+
+	get policies(): Policy<[this]>[] {
+		return this._policies;
 	}
 
 	public setTitle(title: string) {
@@ -51,121 +44,64 @@ export class Resource<
 		return this;
 	}
 
-	public get description(): string | null {
-		return this._description;
-	}
-
 	public setDescription(description: string) {
 		this._description = description;
 		return this;
 	}
 
-	public get ownable(): boolean {
-		return this._ownable;
-	}
-
-	public setOwnable<TOwnable extends boolean>(ownable: TOwnable) {
-		this._ownable = ownable;
-		return this as unknown as Resource<
-			TName,
-			{
-				ctx: TContext["ctx"];
-				actions: TContext["actions"];
-				subResources: TContext["subResources"];
-				ownable: TOwnable;
-			}
-		>;
+	public setOwnable(): Resource<Name, Context, Actions, true>;
+	public setOwnable(ownable: true): Resource<Name, Context, Actions, true>;
+	public setOwnable(ownable: false): Resource<Name, Context, Actions, false>;
+	public setOwnable(ownable = true) {
+		const resource = this as unknown as Resource<Name, Context, Actions, boolean>;
+		resource._ownable = ownable;
+		return resource;
 	}
 
 	public withSubject<TSubject>() {
 		return this as unknown as Resource<
-			TName,
-			{
-				ctx: Expand<
-					Omit<TContext["ctx"], "subject"> & {
-						subject: TSubject;
-					}
-				>;
-				actions: TContext["actions"];
-				subResources: TContext["subResources"];
-				ownable: TContext["ownable"];
-			}
+			Name,
+			Expand<
+				Omit<Context, "subject"> & {
+					subject: TSubject;
+				}
+			>,
+			Actions,
+			Ownable
 		>;
 	}
 
 	public withObject<TObject>() {
 		return this as unknown as Resource<
-			TName,
-			{
-				ctx: Expand<
-					Omit<TContext["ctx"], "object"> & {
-						object: TObject;
-					}
-				>;
-				actions: TContext["actions"];
-				subResources: TContext["subResources"];
-				ownable: TContext["ownable"];
-			}
+			Name,
+			Expand<
+				Omit<Context, "object"> & {
+					object: TObject;
+				}
+			>,
+			Actions,
+			Ownable
 		>;
 	}
 
-	public withAdditionalContext<TAdditionalContext extends object>() {
-		return this as unknown as Resource<
-			TName,
-			{
-				ctx: Expand<TContext["ctx"] & TAdditionalContext>;
-				actions: TContext["actions"];
-				subResources: TContext["subResources"];
-				ownable: TContext["ownable"];
-			}
-		>;
+	public withAdditionalContext<T extends object>() {
+		return this as unknown as Resource<Name, Expand<Context & T>, Actions, Ownable>;
 	}
 
-	get actions(): TContext["actions"] {
-		return this._actions;
-	}
-
-	public setActions<TActions extends Action<any, any> | ActionGroup<any, any>>(
-		actions: TActions[]
-	) {
-		this._actions = actions.reduce(
+	public withActions<T extends Action<any, any>>(actions: T[]) {
+		const resource = this as unknown as Resource<Name, Context, Expand<ToActionMap<T>>, Ownable>;
+		resource._actions = actions.reduce(
 			(acc, action) => ({
 				...acc,
 				[action.name]: action
 			}),
-			{}
+			{} as Expand<ToActionMap<T>>
 		);
-		return this as unknown as Resource<
-			TName,
-			{
-				ctx: TContext["ctx"];
-				actions: Expand<ToActionMap<TActions>>;
-				subResources: TContext["subResources"];
-				ownable: TContext["ownable"];
-			}
-		>;
+		return resource;
 	}
 
-	get subResources(): TContext["subResources"] {
-		return this._subResources;
-	}
-
-	public setSubResources<TResources extends Resource<any, any>>(resources: TResources[]) {
-		this._subResources = resources.reduce(
-			(acc, resource) => ({
-				...acc,
-				[resource.name]: resource
-			}),
-			{}
-		);
-		return this as unknown as Resource<
-			TName,
-			{
-				ctx: TContext["ctx"];
-				actions: TContext["actions"];
-				subResources: Expand<UnionToResourceMap<TResources>>;
-				ownable: TContext["ownable"];
-			}
-		>;
+	public attachPolicy(fn: (policy: Policy<[this]>) => Policy<[this]>) {
+		this._policies.push(fn(new Policy<[this]>()));
+		return this;
 	}
 }

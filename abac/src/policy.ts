@@ -1,12 +1,12 @@
-import { ABAC } from "./abac.js";
-import type { Action, RuleCtx, InferActionRuleCtx, ActionContext } from "./action.js";
-import type { ResourceMap } from "./internal/collections.js";
+import type { Action, RuleCtx, InferActionRuleCtx } from "./Action.js";
+import { PolicyFilters } from "./PolicyFilters.js";
+import type { GenericResource } from "./Resource.js";
 import type {
 	ActionFromPath,
 	ActionPaths,
 	OwnableActionPaths,
 	WildcardActionPaths
-} from "./internal/paths.js";
+} from "./types/paths.js";
 
 export type MatchCtx = {
 	subject: any;
@@ -14,9 +14,9 @@ export type MatchCtx = {
 
 export type PolicyMatchPredicate = (ctx: MatchCtx) => boolean;
 
-type InferRulePredicateReturn<TAction> =
-	TAction extends Action<any, infer TContext extends ActionContext>
-		? "configurable" extends TContext["tags"]
+type InferRulePredicateReturn<T> =
+	T extends Action<any, infer Tags, any>
+		? "configurable" extends Tags
 			? "ifgranted" | boolean
 			: boolean
 		: boolean;
@@ -25,16 +25,20 @@ type SimplifyPredicate<T> = T extends (ctx: infer TCtx) => infer TReturn
 	? (ctx: TCtx) => TReturn
 	: T;
 
-export type RulePredicate<TResources extends ResourceMap, TActionPath extends string> = (
-	ctx: InferActionRuleCtx<ActionFromPath<TResources, TActionPath>>,
-	action: ActionFromPath<TResources, TActionPath>
-) => InferRulePredicateReturn<ActionFromPath<TResources, TActionPath>>;
+export type RulePredicate<
+	Resources extends readonly [...GenericResource[]],
+	Path extends string
+> = (
+	ctx: InferActionRuleCtx<ActionFromPath<Resources, Path>>,
+	action: ActionFromPath<Resources, Path>
+) => InferRulePredicateReturn<ActionFromPath<Resources, Path>>;
 
 type AnyRulePredicate = (ctx: RuleCtx, action: Action<any, any>) => boolean | "ifgranted";
 
-export type OwnershipPredicate<TResources extends ResourceMap, TActionPath extends string> = (
-	ctx: InferActionRuleCtx<ActionFromPath<TResources, TActionPath>>
-) => boolean;
+export type OwnershipPredicate<
+	Resources extends readonly [...GenericResource[]],
+	Path extends string
+> = (ctx: InferActionRuleCtx<ActionFromPath<Resources, Path>>) => boolean;
 
 export enum Specitivity {
 	Any = -1,
@@ -50,9 +54,9 @@ export type Rule = {
 	specitivity?: Specitivity;
 };
 
-export class Policy<TResources extends ResourceMap> {
+export class Policy<Resources extends [...GenericResource[]]> {
 	private _name: string | null = null;
-	private _match: PolicyMatchPredicate = ABAC.Filter.allow();
+	private _match: PolicyMatchPredicate = PolicyFilters.allow();
 	private _rules: Rule[] = [];
 
 	constructor() {}
@@ -80,90 +84,86 @@ export class Policy<TResources extends ResourceMap> {
 	}
 
 	public allowAll({ force = false }: { force?: boolean } = {}) {
-		this.pushRule("*", ABAC.Filter.allow(), force ? Specitivity.Exact : undefined);
+		this.pushRule("*", PolicyFilters.allow(), force ? Specitivity.Exact : undefined);
 		return this;
 	}
 
 	public denyAll({ force = false }: { force?: boolean } = {}) {
-		this.pushRule("*", ABAC.Filter.deny(), force ? Specitivity.Exact : undefined);
+		this.pushRule("*", PolicyFilters.deny(), force ? Specitivity.Exact : undefined);
 		return this;
 	}
 
-	public allow<TActionPath extends WildcardActionPaths<TResources>>(
-		action: TActionPath,
+	public allow<Path extends WildcardActionPaths<Resources>>(
+		path: Path,
 		predicate?: AnyRulePredicate,
 		options?: { specitivity?: Specitivity }
 	): this;
-	public allow<TActionPath extends ActionPaths<TResources>>(
-		action: TActionPath,
-		predicate: SimplifyPredicate<RulePredicate<TResources, TActionPath>>,
+	public allow<Path extends ActionPaths<Resources>>(
+		path: Path,
+		predicate: SimplifyPredicate<RulePredicate<Resources, Path>>,
 		options?: { specitivity?: Specitivity }
 	): this;
-	public allow(
-		action: string,
-		predicate?: any,
-		{ specitivity }: { specitivity?: Specitivity } = {}
-	) {
-		this.pushRule(action, predicate ?? ABAC.Filter.allow(), specitivity);
+	public allow(path: string, predicate?: any, { specitivity }: { specitivity?: Specitivity } = {}) {
+		this.pushRule(path, predicate ?? PolicyFilters.allow(), specitivity);
 		return this;
 	}
 
-	public allowOwn<TActionPath extends OwnableActionPaths<TResources>>(
-		action: TActionPath,
-		checkOwnership: SimplifyPredicate<OwnershipPredicate<TResources, TActionPath>>,
-		predicate?: SimplifyPredicate<RulePredicate<TResources, TActionPath>>,
+	public allowOwn<Path extends OwnableActionPaths<Resources>>(
+		path: Path,
+		checkOwnership: SimplifyPredicate<OwnershipPredicate<Resources, Path>>,
+		predicate?: SimplifyPredicate<RulePredicate<Resources, Path>>,
 		{ specitivity }: { specitivity?: Specitivity } = {}
 	) {
-		this.pushRule(`${action}.own`, ABAC.Filter.allow(), specitivity);
+		this.pushRule(path, PolicyFilters.allow(), specitivity);
 		this.pushRule(
-			action,
+			path,
 			(ctx: any, action: any) => {
 				if (!checkOwnership(ctx)) {
 					return false;
 				}
 
-				return (predicate ?? ABAC.Filter.allow())(ctx, action);
+				return (predicate ?? PolicyFilters.allow())(ctx, action);
 			},
 			specitivity
 		);
 		return this;
 	}
 
-	public deny<TActionPath extends WildcardActionPaths<TResources>>(
-		action: TActionPath,
+	public deny<Path extends WildcardActionPaths<Resources>>(
+		path: Path,
 		options?: { specitivity?: Specitivity }
 	): this;
-	public deny<TActionPath extends ActionPaths<TResources>>(
-		action: TActionPath,
+	public deny<Path extends ActionPaths<Resources>>(
+		path: Path,
 		options?: { specitivity?: Specitivity }
 	): this;
-	public deny(action: string, { specitivity }: { specitivity?: Specitivity } = {}) {
-		this.pushRule(action, ABAC.Filter.deny(), specitivity);
+	public deny(path: string, { specitivity }: { specitivity?: Specitivity } = {}) {
+		this.pushRule(path, PolicyFilters.deny(), specitivity);
 		return this;
 	}
 
-	public denyOwn<TActionPath extends OwnableActionPaths<TResources>>(
-		action: TActionPath,
-		checkOwnership: SimplifyPredicate<OwnershipPredicate<TResources, TActionPath>>,
-		otherPredicate?: SimplifyPredicate<RulePredicate<TResources, TActionPath>>,
+	public denyOwn<Path extends OwnableActionPaths<Resources>>(
+		path: Path,
+		checkOwnership: SimplifyPredicate<OwnershipPredicate<Resources, Path>>,
+		otherPredicate?: SimplifyPredicate<RulePredicate<Resources, Path>>,
 		{ specitivity }: { specitivity?: Specitivity } = {}
 	) {
-		this.pushRule(`${action}.own`, ABAC.Filter.deny(), specitivity);
+		this.pushRule(path, PolicyFilters.deny(), specitivity);
 		this.pushRule(
-			action,
+			path,
 			(ctx: any, action: any) => {
 				if (checkOwnership(ctx)) {
 					return false;
 				}
 
-				return (otherPredicate ?? ABAC.Filter.allow())(ctx, action);
+				return (otherPredicate ?? PolicyFilters.allow())(ctx, action);
 			},
 			specitivity
 		);
 		return this;
 	}
 
-	private pushRule(action: string, predicate: AnyRulePredicate, specitivity?: Specitivity) {
-		this._rules.push({ action, predicate, specitivity });
+	private pushRule(path: string, predicate: AnyRulePredicate, specitivity?: Specitivity) {
+		this._rules.push({ action: path, predicate, specitivity });
 	}
 }

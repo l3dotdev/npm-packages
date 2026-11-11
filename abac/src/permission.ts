@@ -1,22 +1,21 @@
 import type {
-	Action,
+	GenericAction,
 	InferActionAdditionalContext,
 	InferActionObject,
 	InferActionRuleCtx,
 	InferActionSubject,
 	RuleCtx
-} from "./action.js";
-import type { ResourceMap } from "./internal/collections.js";
+} from "./Action.js";
+import { Specitivity, type Policy, type Rule } from "./Policy.js";
+import type { GenericResource, Resource } from "./Resource.js";
 import type {
 	EmptyObject,
 	Expand,
 	HasOnlyObject,
 	IsOnlyEmptyObject,
 	OptionalUndefinedFields
-} from "./internal/core.js";
-import type { ActionFromPath } from "./internal/paths.js";
-import { Specitivity, type Policy, type Rule } from "./policy.js";
-import type { Resource } from "./resource.js";
+} from "./types/core.js";
+import type { ActionFromPath } from "./types/paths.js";
 
 type PermissionTestResult = {
 	granted: boolean;
@@ -26,19 +25,16 @@ type PermissionTestResult = {
 };
 
 type Granted<
-	TAction extends Action<any, any>,
-	TCtx extends Omit<InferActionRuleCtx<TAction>, "subject"> = Omit<
-		InferActionRuleCtx<TAction>,
-		"subject"
-	>
+	T extends GenericAction,
+	Context extends Omit<InferActionRuleCtx<T>, "subject"> = Omit<InferActionRuleCtx<T>, "subject">
 > =
-	IsOnlyEmptyObject<TCtx> extends true
+	IsOnlyEmptyObject<Context> extends true
 		? {
 				granted(): boolean;
 				test(): PermissionTestResult;
 			}
-		: TCtx extends { object: infer TObject }
-			? HasOnlyObject<TCtx> extends true
+		: Context extends { object: infer TObject }
+			? HasOnlyObject<Context> extends true
 				? {
 						granted(object: TObject): boolean;
 						test(object: TObject): PermissionTestResult;
@@ -46,77 +42,70 @@ type Granted<
 				: {
 						granted(
 							object: TObject,
-							additionalContext: OptionalUndefinedFields<Omit<TCtx, "object">>
+							additionalContext: OptionalUndefinedFields<Omit<Context, "object">>
 						): boolean;
 						test(
 							object: TObject,
-							additionalContext: OptionalUndefinedFields<Omit<TCtx, "object">>
+							additionalContext: OptionalUndefinedFields<Omit<Context, "object">>
 						): PermissionTestResult;
 					}
 			: never;
 
 type Filter<
-	TAction extends Action<any, any>,
-	TObjects extends InferActionObject<TAction>[] = InferActionObject<TAction>[]
+	T extends GenericAction,
+	Objects extends InferActionObject<T>[] = InferActionObject<T>[]
 > =
-	InferActionRuleCtx<TAction> extends EmptyObject
+	InferActionRuleCtx<T> extends EmptyObject
 		? {}
-		: InferActionAdditionalContext<TAction> extends {}
+		: InferActionAdditionalContext<T> extends {}
 			? {
-					filter(objects: TObjects): TObjects;
+					filter(objects: Objects): Objects;
 				}
 			: {
 					filter(
-						objects: TObjects,
-						additionalContext: OptionalUndefinedFields<InferActionAdditionalContext<TAction>>
-					): TObjects;
+						objects: Objects,
+						additionalContext: OptionalUndefinedFields<InferActionAdditionalContext<T>>
+					): Objects;
 				};
 
-type ResolvedPermission<TActionPath extends string, TAction extends Action<any, any>> = Omit<
-	Permission<TActionPath, TAction>,
-	"granted" | "filter"
-> &
-	Granted<TAction> &
-	Filter<TAction>;
+type ResolvedPermission<Path extends string, T extends GenericAction> = Granted<T> &
+	Filter<T> &
+	Omit<Permission<Path, T>, "granted" | "filter">;
 
 export type PermissionCtx<
-	TAction extends Action<any, any>,
-	TCtx extends RuleCtx = InferActionRuleCtx<TAction>
-> = TCtx extends EmptyObject ? Expand<Omit<TCtx, "object">> : Expand<TCtx>;
+	T extends GenericAction,
+	Context extends RuleCtx = InferActionRuleCtx<T>
+> = Context extends EmptyObject ? Expand<Omit<Context, "object">> : Expand<Context>;
 
-export type GrantedPermissionsResolver<
-	TActionPath extends string,
-	TAction extends Action<any, any>
-> = (
-	object: InferActionObject<TAction>,
-	permission: ResolvedPermission<TActionPath, TAction>
+export type GrantedPermissionsResolver<Path extends string, T extends GenericAction> = (
+	object: InferActionObject<T>,
+	permission: ResolvedPermission<Path, T>
 ) => string[] | Set<string>;
 
-export type PermissionOptions<TActionPath extends string, TAction extends Action<any, any>> = {
-	grantedPermissions?:
-		"all" | string[] | Set<string> | GrantedPermissionsResolver<TActionPath, TAction>;
-	checkOwnership?: (ctx: InferActionRuleCtx<TAction>) => boolean;
+export type PermissionOptions<Path extends string, T extends GenericAction> = {
+	grantedPermissions?: "all" | string[] | Set<string> | GrantedPermissionsResolver<Path, T>;
+	checkOwnership?: (ctx: InferActionRuleCtx<T>) => boolean;
 };
 
 const VoidObjectCacheKey = Symbol("void-object");
 
-export class Permission<TActionPath extends string, TAction extends Action<any, any>> {
-	private _subject: InferActionSubject<TAction>;
-	private _path: TActionPath;
+export class Permission<Path extends string, T extends GenericAction> {
+	private _subject: InferActionSubject<T>;
+	private _path: Path;
 	private _resource: Resource<any, any>;
-	private _action: TAction;
+	private _action: T;
 	private _policies: Policy<any>[];
-	private _options: PermissionOptions<TActionPath, TAction>;
+	private _options: PermissionOptions<Path, T>;
 
 	private _grantedPermissionsCache: Map<any, Set<string>> = new Map();
 
 	constructor(
-		subject: InferActionSubject<TAction>,
-		path: TActionPath,
+		subject: InferActionSubject<T>,
+		path: Path,
 		resource: Resource<any, any>,
-		action: TAction,
+		action: T,
 		policies: Policy<any>[],
-		options?: PermissionOptions<TActionPath, TAction>
+		options?: PermissionOptions<Path, T>
 	) {
 		this._subject = subject;
 		this._path = path;
@@ -144,14 +133,14 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 	}
 
 	public test(
-		object?: InferActionObject<TAction>,
-		additionalContext?: OptionalUndefinedFields<InferActionAdditionalContext<TAction>>
+		object?: InferActionObject<T>,
+		additionalContext?: OptionalUndefinedFields<InferActionAdditionalContext<T>>
 	): PermissionTestResult {
 		const ctx = {
 			object,
 			subject: this._subject,
 			...additionalContext
-		} as unknown as InferActionRuleCtx<TAction>;
+		} as unknown as InferActionRuleCtx<T>;
 
 		let granted = false;
 		let specitivity = -1;
@@ -202,16 +191,16 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 	}
 
 	public granted(
-		object?: InferActionObject<TAction>,
-		additionalContext?: OptionalUndefinedFields<InferActionAdditionalContext<TAction>>
+		object?: InferActionObject<T>,
+		additionalContext?: OptionalUndefinedFields<InferActionAdditionalContext<T>>
 	) {
 		const { granted } = this.test(object, additionalContext);
 		return granted;
 	}
 
 	public filter(
-		objects: InferActionObject<TAction>[],
-		additionalContext?: OptionalUndefinedFields<InferActionAdditionalContext<TAction>>
+		objects: InferActionObject<T>[],
+		additionalContext?: OptionalUndefinedFields<InferActionAdditionalContext<T>>
 	) {
 		return objects
 			.map((object) => ({
@@ -222,7 +211,7 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 			.map(({ object }) => object);
 	}
 
-	private isGranted(path: string, object: InferActionObject<TAction>) {
+	private isGranted(path: string, object: InferActionObject<T>) {
 		if (this._options.grantedPermissions === "all") {
 			return true;
 		}
@@ -234,10 +223,7 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 		} else {
 			if (typeof this._options.grantedPermissions === "function") {
 				grantedPermissions = new Set(
-					this._options.grantedPermissions(
-						object,
-						this as unknown as ResolvedPermission<TActionPath, TAction>
-					)
+					this._options.grantedPermissions(object, this as unknown as ResolvedPermission<Path, T>)
 				);
 			} else {
 				grantedPermissions = new Set(this._options.grantedPermissions ?? []);
@@ -249,7 +235,7 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 		return grantedPermissions.has(path);
 	}
 
-	private checkOwnership(ctx: InferActionRuleCtx<TAction>) {
+	private checkOwnership(ctx: InferActionRuleCtx<T>) {
 		if (!this._resource.ownable) {
 			return false;
 		}
@@ -301,16 +287,16 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 	}
 
 	public static create<
-		TResources extends ResourceMap,
-		TActionPath extends string,
-		TAction extends Action<any, any> = ActionFromPath<TResources, TActionPath>
+		Resources extends [...GenericResource[]],
+		Path extends string,
+		T extends GenericAction = ActionFromPath<Resources, Path>
 	>(
-		subject: InferActionSubject<TAction>,
-		path: TActionPath,
+		subject: InferActionSubject<T>,
+		path: Path,
 		resource: Resource<any, any>,
-		action: TAction,
-		policies: Policy<TResources>[],
-		options?: PermissionOptions<TActionPath, TAction>
+		action: T,
+		policies: Policy<Resources>[],
+		options?: PermissionOptions<Path, T>
 	) {
 		return new Permission(
 			subject,
@@ -319,6 +305,6 @@ export class Permission<TActionPath extends string, TAction extends Action<any, 
 			action,
 			policies,
 			options
-		) as unknown as ResolvedPermission<TActionPath, TAction>;
+		) as unknown as ResolvedPermission<Path, T>;
 	}
 }

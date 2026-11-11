@@ -1,10 +1,9 @@
 /* eslint-disable import-x/export */
-export type * from "./abac.js";
-export { ABAC } from "./abac.js";
-export type * from "./action.js";
-export type * from "./actionGroup.js";
-export type * from "./resource.js";
-export { Specitivity } from "./policy.js";
-export type * from "./policy.js";
-export type * from "./permission.js";
-export type { ActionFromPath, ActionPaths } from "./internal/paths.js";
+export type * from "./ABAC.js";
+export { ABAC } from "./ABAC.js";
+export type * from "./Action.js";
+export type * from "./Resource.js";
+export { Specitivity } from "./Policy.js";
+export type * from "./Policy.js";
+export type * from "./Permission.js";
+export type { ActionFromPath, ActionPaths } from "./types/paths.js";

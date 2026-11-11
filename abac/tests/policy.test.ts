@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ABAC } from "../src/abac";
+import { ABAC } from "../src";
 
 type User = { id: number; username: string; email: string; role: "admin" | "user" };
 
@@ -53,41 +53,40 @@ describe("Policy tests", () => {
 });
 
 function createABAC() {
-	return ABAC.create([
-		ABAC.createResource("user")
+	return new ABAC([
+		new ABAC.Resource("user")
 			.withSubject<User>()
 			.withObject<User>()
-			.setOwnable(true)
+			.setOwnable()
 			.setTitle("Users")
-			.setActions([
-				ABAC.createAction("info").setTitle("Get user info").setConfigurable(true),
-				ABAC.createAction("info.public").setTitle("Get public user info").setConfigurable(true),
-				ABAC.createAction("delete").setTitle("Delete user")
+			.withActions([
+				new ABAC.Action("info").setTitle("Get user info").setConfigurable(),
+				new ABAC.Action("info.public").setTitle("Get public user info").setConfigurable(),
+				new ABAC.Action("delete").setTitle("Delete user")
 			]),
-		ABAC.createResource("shop")
+		new ABAC.Resource("shop")
 			.withSubject<User>()
 			.withObject<Shop>()
-			.setOwnable(true)
+			.setOwnable()
 			.setTitle("Shops")
-			.setActions([
-				ABAC.createAction("view").setTitle("View the shop").setConfigurable(true),
-				ABAC.createAction("delete").setTitle("Delete the shop")
+			.withActions([
+				new ABAC.Action("view").setTitle("View the shop").setConfigurable(),
+				new ABAC.Action("delete").setTitle("Delete the shop")
+			]),
+		new ABAC.Resource("shop.product")
+			.withSubject<User>()
+			.withObject<Product>()
+			.setTitle("Products")
+			.withActions([
+				new ABAC.Action("create").setTitle("Create products").setConfigurable(),
+				new ABAC.Action("edit")
+					.withAdditionalContext<{ shop: Shop }>()
+					.setTitle("Edit products")
+					.setConfigurable(),
+				new ABAC.Action("delete").setTitle("Delete products").setConfigurable()
 			])
-			.setSubResources([
-				ABAC.createResource("product")
-					.withSubject<User>()
-					.withObject<Product>()
-					.setTitle("Products")
-					.setActions([
-						ABAC.createAction("create").setTitle("Create products").setConfigurable(true),
-						ABAC.createAction("edit")
-							.withAdditionalContext<{ shop: Shop }>()
-							.setTitle("Edit products")
-							.setConfigurable(true),
-						ABAC.createAction("delete").setTitle("Delete products").setConfigurable(true)
-					])
-			])
-	]).addPolicy((policy) =>
-		policy.allow("shop.product:edit", (ctx) => ctx.object.shopId === ctx.shop.id)
-	);
+			.attachPolicy((policy) =>
+				policy.allow("shop.product:edit", (ctx) => ctx.object.shopId === ctx.shop.id)
+			)
+	]);
 }

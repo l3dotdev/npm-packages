@@ -1,23 +1,22 @@
-import type { Expand, MakeOptional, UnsetMarker } from "./internal/core.js";
-import type { IMeta } from "./internal/meta.js";
+import type { Expand, MakeOptional, UnionToIntersection, UnsetMarker } from "./types/core.js";
+import type { IMeta } from "./types/meta.js";
 
 export type RuleCtx = {
 	subject: any;
 	object: any;
 };
 
-export type ActionContext = {
-	ctx: RuleCtx;
-	tags: any;
+export type UnsetRuleCtx = {
+	subject: UnsetMarker;
+	object: UnsetMarker;
 };
 
-export type InferActionRuleCtx<TAction> =
-	TAction extends Action<any, infer TContext> ? TContext["ctx"] : never;
+export type InferActionRuleCtx<T> = T extends Action<any, any, infer U> ? U : never;
 
-export type InferActionSubject<TAction> = Pick<InferActionRuleCtx<TAction>, "subject">["subject"];
+export type InferActionSubject<T> = Pick<InferActionRuleCtx<T>, "subject">["subject"];
 
-export type InferActionObject<TAction> = Exclude<
-	Pick<InferActionRuleCtx<TAction>, "object">["object"],
+export type InferActionObject<T> = Exclude<
+	Pick<InferActionRuleCtx<T>, "object">["object"],
 	void | undefined
 >;
 
@@ -28,18 +27,35 @@ export type InferActionAdditionalContext<TAction> = Omit<
 
 export type ActionTag = "configurable" | (string & {});
 
-export class Action<TName extends string, TContext extends ActionContext> implements IMeta {
-	private _name: TName;
+export type GenericAction = Action<any, any, any>;
+
+export type ActionMap = Record<string, GenericAction>;
+
+export type ToActionMap<TActions extends GenericAction> = UnionToIntersection<
+	TActions extends Action<infer TName, any>
+		? {
+				[name in TName]: TActions;
+			}
+		: never,
+	ActionMap
+>;
+
+export class Action<
+	Name extends string,
+	Tags extends ActionTag | UnsetMarker = UnsetMarker,
+	Context extends RuleCtx = UnsetRuleCtx
+> implements IMeta {
+	private _name: Name;
 	private _title: string | null = null;
 	private _description: string | null = null;
-	private _tags: Set<TContext["tags"]> = new Set();
+	private _tags: Set<Tags> = new Set();
 	private _noObject: boolean = false;
 
-	constructor(name: TName) {
+	constructor(name: Name) {
 		this._name = name;
 	}
 
-	public get name(): TName {
+	public get name(): Name {
 		return this._name;
 	}
 
@@ -61,64 +77,55 @@ export class Action<TName extends string, TContext extends ActionContext> implem
 		return this;
 	}
 
-	public get tags(): Set<TContext["tags"]> {
+	public get tags(): Set<Tags> {
 		return this._tags;
 	}
 
-	public addTag<TTag extends ActionTag>(tag: TTag) {
-		this._tags.add(tag);
-		return this as Action<
-			TName,
-			{
-				ctx: TContext["ctx"];
-				tags: TContext["tags"] extends UnsetMarker ? TTag : TContext["tags"] | TTag;
-			}
-		>;
+	public addTag<Tag extends ActionTag>(tag: Tag) {
+		const action = this as Action<Name, Tags | Tag, Context>;
+		action._tags.add(tag);
+		return action as Action<Name, Tags extends UnsetMarker ? Tag : Tags | Tag, Context>;
 	}
 
-	public setConfigurable<TConfigurable extends boolean>(configurable: TConfigurable) {
+	public setConfigurable(): Action<
+		Name,
+		Tags extends UnsetMarker ? "configurable" : Tags | "configurable",
+		Context
+	>;
+	public setConfigurable(
+		configurable: true
+	): Action<Name, Tags extends UnsetMarker ? "configurable" : Tags | "configurable", Context>;
+	public setConfigurable(
+		configurable: false
+	): Action<Name, Tags extends UnsetMarker ? Tags : Exclude<Tags, "configurable">, Context>;
+	public setConfigurable(configurable = true) {
+		const action = this as Action<Name, Tags | "configurable", Context>;
 		if (configurable) {
-			this._tags.add("configurable");
+			action._tags.add("configurable");
 		} else {
-			this._tags.delete("configurable");
+			action._tags.delete("configurable");
 		}
+		return action;
+	}
+
+	public withSubject<OverrideSubject>() {
 		return this as Action<
-			TName,
+			Name,
+			Tags,
 			{
-				ctx: TContext["ctx"];
-				tags: TContext["tags"] extends UnsetMarker
-					? TConfigurable extends true
-						? "configurable"
-						: UnsetMarker
-					: TConfigurable extends true
-						? TContext["tags"] | "configurable"
-						: Exclude<TContext["tags"], "configurable">;
+				subject: OverrideSubject;
+				object: Context["object"];
 			}
 		>;
 	}
 
-	public withSubject<TOverrideSubject>() {
+	public withObject<OverrideObject>() {
 		return this as Action<
-			TName,
+			Name,
+			Tags,
 			{
-				ctx: {
-					subject: TOverrideSubject;
-					object: TContext["ctx"]["object"];
-				};
-				tags: TContext["tags"];
-			}
-		>;
-	}
-
-	public withObject<TOverrideObject>() {
-		return this as Action<
-			TName,
-			{
-				ctx: {
-					subject: TContext["ctx"]["subject"];
-					object: TOverrideObject;
-				};
-				tags: TContext["tags"];
+				subject: Context["subject"];
+				object: OverrideObject;
 			}
 		>;
 	}
@@ -133,16 +140,10 @@ export class Action<TName extends string, TContext extends ActionContext> implem
 	}
 
 	public optionalObject() {
-		return this.withObject<MakeOptional<TContext["ctx"]["object"]>>();
+		return this.withObject<MakeOptional<Context["object"]>>();
 	}
 
-	public withAdditionalContext<TAdditionalContext extends object>() {
-		return this as unknown as Action<
-			TName,
-			{
-				ctx: Expand<TContext["ctx"] & TAdditionalContext>;
-				tags: TContext["tags"];
-			}
-		>;
+	public withAdditionalContext<AdditionalContext extends object>() {
+		return this as unknown as Action<Name, Tags, Expand<Context & AdditionalContext>>;
 	}
 }

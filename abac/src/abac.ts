@@ -1,49 +1,49 @@
-import { Action, type RuleCtx, type InferActionSubject, type ActionTag } from "./action.js";
-import { ActionGroup } from "./actionGroup.js";
-import { ActionVisitor } from "./actionVisitor.js";
-import type { ResourceMap, UnionToResourceMap } from "./internal/collections.js";
-import type { UnsetMarker } from "./internal/core.js";
-import type { IMeta } from "./internal/meta.js";
-import type { ActionFromPath, ActionPaths, FilterActionPaths } from "./internal/paths.js";
-import { Permission, type PermissionOptions } from "./permission.js";
-import { Policy } from "./policy.js";
-import { PolicyFilters } from "./policyFilters.js";
-import { Resource } from "./resource.js";
+import { Action, type InferActionSubject, type ActionTag, type GenericAction } from "./Action.js";
+import { ActionVisitor } from "./ActionVisitor.js";
+import { Permission, type PermissionOptions } from "./Permission.js";
+import { Policy } from "./Policy.js";
+import { PolicyFilters } from "./PolicyFilters.js";
+import { Resource, type GenericResource } from "./Resource.js";
+import type { IMeta } from "./types/meta.js";
+import type { ActionFromPath, ActionPaths, FilterActionPaths } from "./types/paths.js";
 
 export type TaggedAction = {
 	path: string;
-	action: Action<any, any>;
+	action: GenericAction;
 	own: boolean;
 };
 
-type TaggedActionGroup = {
+type TaggedActionParent = {
 	meta: IMeta;
 	children: TaggedActionTreeNode[];
 };
 
-export type TaggedActionTreeNode = TaggedAction | TaggedActionGroup;
+export type TaggedActionTreeNode = TaggedAction | TaggedActionParent;
 
-export class ABAC<TResources extends ResourceMap> {
-	private _resourceMap: TResources;
-	private _policies: Policy<TResources>[] = [];
+export class ABAC<const Resources extends readonly [...GenericResource[]]> {
+	public static Resource = Resource;
+	public static Action = Action;
+	public static Filter = PolicyFilters;
 
-	constructor(resourceMap: TResources) {
-		this._resourceMap = resourceMap;
+	private readonly policies: Policy<any>[];
+
+	constructor(private readonly resources: Resources) {
+		this.policies = resources.flatMap((resource) => resource.policies);
 	}
 
-	declare public $resources: TResources;
-	declare public $actions: ActionPaths<TResources>;
+	declare public $resources: Resources;
+	declare public $actions: ActionPaths<Resources>;
 	declare public $taggedActions: <TTag extends ActionTag>() => FilterActionPaths<
-		TResources,
+		Resources,
 		any,
 		TTag
 	>;
-	declare public $filterActions: <TCtx>() => FilterActionPaths<TResources, TCtx>;
+	declare public $filterActions: <TCtx>() => FilterActionPaths<Resources, TCtx>;
 
 	public getTaggedActions(tag: ActionTag) {
 		const actions: TaggedAction[] = [];
 
-		const visitor = new ActionVisitor(this._resourceMap);
+		const visitor = new ActionVisitor(this.resources);
 		visitor.traverse(({ action, resource, path }) => {
 			if (!action.tags.has(tag)) {
 				return;
@@ -60,13 +60,13 @@ export class ABAC<TResources extends ResourceMap> {
 	}
 
 	public getTaggedActionsTree(tag: ActionTag) {
-		const nodeMap = new Map<string, TaggedActionGroup>();
+		const nodeMap = new Map<string, TaggedActionParent>();
 		const root = {
 			children: []
-		} as unknown as TaggedActionGroup;
+		} as unknown as TaggedActionParent;
 		nodeMap.set("", root);
 
-		const visitor = new ActionVisitor(this._resourceMap);
+		const visitor = new ActionVisitor(this.resources);
 		visitor.traverse(({ action, resource, path, stack }) => {
 			if (!action.tags.has(tag)) {
 				return;
@@ -100,80 +100,21 @@ export class ABAC<TResources extends ResourceMap> {
 		return root.children;
 	}
 
-	public can<TActionPath extends ActionPaths<TResources>>(
-		subject: InferActionSubject<ActionFromPath<TResources, TActionPath>>,
-		path: TActionPath,
-		options?: PermissionOptions<TActionPath, ActionFromPath<TResources, TActionPath>>
+	public can<Path extends ActionPaths<Resources>>(
+		subject: NoInfer<InferActionSubject<ActionFromPath<Resources, Path>>>,
+		path: Path,
+		options?: PermissionOptions<Path, ActionFromPath<Resources, Path>>
 	) {
-		const policies = this._policies.filter((policy) => policy.match({ subject }));
+		const policies = this.policies.filter((policy) => policy.match({ subject }));
 
-		const visitor = new ActionVisitor(this._resourceMap);
+		const visitor = new ActionVisitor(this.resources);
 
 		const actionPath = path.endsWith(".own") ? path.slice(0, -4) : path;
-		const result = visitor.findByPath(actionPath as TActionPath);
+		const result = visitor.findByPath(actionPath as Path);
 		if (!result) {
 			throw new Error(`No action '${actionPath}' found in ABAC resource map`);
 		}
 
 		return Permission.create(subject, path, result.resource, result.action, policies, options);
 	}
-
-	public addPolicy(build: (policy: Policy<TResources>) => Policy<TResources>) {
-		const policy = build(ABAC.createPolicy());
-		this._policies.push(policy);
-		return this;
-	}
-
-	public static create<TResource extends Resource<any, any>>(resources: TResource[]) {
-		const resourceMap = resources.reduce(
-			(map, resource) => ({
-				...map,
-				[resource.name]: resource
-			}),
-			{} as UnionToResourceMap<TResource>
-		);
-
-		return new ABAC(resourceMap);
-	}
-
-	public static createResource<TName extends string>(name: TName) {
-		return new Resource<
-			TName,
-			{
-				ctx: {
-					subject: UnsetMarker;
-					object: UnsetMarker;
-				};
-				actions: UnsetMarker;
-				subResources: UnsetMarker;
-				ownable: false;
-			}
-		>(name);
-	}
-
-	public static createAction<
-		TName extends string,
-		TCtx extends RuleCtx = { subject: UnsetMarker; object: UnsetMarker }
-	>(name: TName) {
-		return new Action<TName, { ctx: TCtx; tags: UnsetMarker }>(name);
-	}
-
-	public static createActionGroup<
-		TName extends string,
-		TCtx extends RuleCtx = { subject: UnsetMarker; object: UnsetMarker }
-	>(name: TName) {
-		return new ActionGroup<
-			TName,
-			{
-				ctx: TCtx;
-				actions: UnsetMarker;
-			}
-		>(name);
-	}
-
-	public static createPolicy<TResources extends ResourceMap>() {
-		return new Policy<TResources>();
-	}
-
-	public static Filter = PolicyFilters;
 }

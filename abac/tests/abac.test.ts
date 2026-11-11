@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { ABAC } from "../src/abac";
+import { ABAC } from "../src";
 
 describe("ABAC tests", () => {
 	it("should return a the correct list of configurable actions", () => {
@@ -12,48 +12,48 @@ describe("ABAC tests", () => {
 				path: "user:info",
 				own: false,
 				action: expect.objectContaining({
-					_name: "info",
-					_title: "Get user info"
+					name: "info",
+					title: "Get user info"
 				})
 			},
 			{
 				path: "user:info.public",
 				own: false,
 				action: expect.objectContaining({
-					_name: "info.public",
-					_title: "Get public user info"
+					name: "info.public",
+					title: "Get public user info"
 				})
 			},
 			{
 				path: "shop:view",
 				own: false,
 				action: expect.objectContaining({
-					_name: "view",
-					_title: "View the shop"
+					name: "view",
+					title: "View the shop"
 				})
 			},
 			{
 				path: "shop.product:create",
 				own: false,
 				action: expect.objectContaining({
-					_name: "create",
-					_title: "Create products"
+					name: "create",
+					title: "Create products"
 				})
 			},
 			{
 				path: "shop.product:edit",
 				own: false,
 				action: expect.objectContaining({
-					_name: "edit",
-					_title: "Edit products"
+					name: "edit",
+					title: "Edit products"
 				})
 			},
 			{
 				path: "shop.product:delete",
 				own: false,
 				action: expect.objectContaining({
-					_name: "delete",
-					_title: "Delete products"
+					name: "delete",
+					title: "Delete products"
 				})
 			}
 		]);
@@ -66,70 +66,70 @@ describe("ABAC tests", () => {
 		expect(tree).toEqual([
 			{
 				meta: expect.objectContaining({
-					_name: "user",
-					_title: "Users"
+					name: "user",
+					title: "Users"
 				}),
 				children: [
 					{
 						path: "user:info",
 						own: false,
 						action: expect.objectContaining({
-							_name: "info",
-							_title: "Get user info"
+							name: "info",
+							title: "Get user info"
 						})
 					},
 					{
 						path: "user:info.public",
 						own: false,
 						action: expect.objectContaining({
-							_name: "info.public",
-							_title: "Get public user info"
+							name: "info.public",
+							title: "Get public user info"
 						})
 					}
 				]
 			},
 			{
 				meta: expect.objectContaining({
-					_name: "shop",
-					_title: "Shops"
+					name: "shop",
+					title: "Shops"
 				}),
 				children: [
 					{
 						path: "shop:view",
 						own: false,
 						action: expect.objectContaining({
-							_name: "view",
-							_title: "View the shop"
+							name: "view",
+							title: "View the shop"
 						})
 					},
 					{
 						meta: expect.objectContaining({
-							_name: "product",
-							_title: "Products"
+							name: "shop.product",
+							title: "Products"
 						}),
 						children: [
 							{
 								path: "shop.product:create",
 								own: false,
 								action: expect.objectContaining({
-									_name: "create",
-									_title: "Create products"
+									name: "create",
+									title: "Create products"
 								})
 							},
 							{
 								path: "shop.product:edit",
 								own: false,
 								action: expect.objectContaining({
-									_name: "edit",
-									_title: "Edit products"
+									name: "edit",
+									title: "Edit products"
 								})
 							},
 							{
 								path: "shop.product:delete",
 								own: false,
 								action: expect.objectContaining({
-									_name: "delete",
-									_title: "Delete products"
+									name: "delete",
+									title: "Delete products"
 								})
 							}
 						]
@@ -148,8 +148,8 @@ describe("ABAC tests", () => {
 				path: "user:info.public",
 				own: false,
 				action: expect.objectContaining({
-					_name: "info.public",
-					_title: "Get public user info"
+					name: "info.public",
+					title: "Get public user info"
 				})
 			}
 		]);
@@ -157,31 +157,29 @@ describe("ABAC tests", () => {
 });
 
 function createABAC() {
-	return ABAC.create([
-		ABAC.createResource("user")
+	return new ABAC([
+		new ABAC.Resource("user")
 			.setTitle("Users")
-			.setActions([
-				ABAC.createAction("info").setTitle("Get user info").setConfigurable(true),
-				ABAC.createAction("info.public")
+			.withActions([
+				new ABAC.Action("info").setTitle("Get user info").setConfigurable(),
+				new ABAC.Action("info.public")
 					.setTitle("Get public user info")
-					.setConfigurable(true)
+					.setConfigurable()
 					.addTag("public"),
-				ABAC.createAction("delete").setTitle("Delete user")
+				new ABAC.Action("delete").setTitle("Delete user")
 			]),
-		ABAC.createResource("shop")
+		new ABAC.Resource("shop")
 			.setTitle("Shops")
-			.setActions([
-				ABAC.createAction("view").setTitle("View the shop").setConfigurable(true),
-				ABAC.createAction("delete").setTitle("Delete the shop")
-			])
-			.setSubResources([
-				ABAC.createResource("product")
-					.setTitle("Products")
-					.setActions([
-						ABAC.createAction("create").setTitle("Create products").setConfigurable(true),
-						ABAC.createAction("edit").setTitle("Edit products").setConfigurable(true),
-						ABAC.createAction("delete").setTitle("Delete products").setConfigurable(true)
-					])
+			.withActions([
+				new ABAC.Action("view").setTitle("View the shop").setConfigurable(),
+				new ABAC.Action("delete").setTitle("Delete the shop")
+			]),
+		new ABAC.Resource("shop.product")
+			.setTitle("Products")
+			.withActions([
+				new ABAC.Action("create").setTitle("Create products").setConfigurable(),
+				new ABAC.Action("edit").setTitle("Edit products").setConfigurable(),
+				new ABAC.Action("delete").setTitle("Delete products").setConfigurable()
 			])
 	]);
 }
