@@ -125,16 +125,6 @@ importers:
         specifier: ^0.44.7
         version: 0.44.7
 
-  haywire-extras:
-    dependencies:
-      haywire:
-        specifier: ^1.0.0
-        version: 1.0.0
-    devDependencies:
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.11(@types/node@24.19.1)(vite@6.3.3(@types/node@24.19.1)(jiti@2.4.2)(lightningcss@1.29.2)(tsx@4.23.15)(yaml@2.9.0))
-
   mixins: {}
 
   result:
@@ -2528,10 +2518,6 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  haywire@1.0.0:
-    resolution: {integrity: sha512-ZaMrNfLU+Aik/XX0FyZcgEuikGU6UDMYe3NpjdNUgZQGGYz4EVfI/4Z64HwxdKS5NICdj5sSW9h33q1m5FpCRQ==}
-    engines: {node: '>=24'}
-
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
 
@@ -2984,10 +2970,6 @@ packages:
   own-keys@1.0.1:
     resolution: {integrity: sha512-qFOyK5PjiWZd+QQIh+1jhdb9LpxTF0qs7Pm8o5QHYZ0M3vKqSqzsZaEB6oWlxZ+q2sJBMI/Ktgd2N5ZwQoRHfg==}
     engines: {node: '>= 0.4'}
-
-  p-defer@4.0.1:
-    resolution: {integrity: sha512-Mr5KC5efvAK5VUptYEIopP1bakB85k2IWXaRC0rsh1uwn1L6M0LVml8OIQ4Gudg4oyZakf7FmeRLkMMtZW1i5A==}
-    engines: {node: '>=12'}
 
   p-limit@3.1.0:
     resolution: {integrity: sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ==}
@@ -6139,10 +6121,6 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  haywire@1.0.0:
-    dependencies:
-      p-defer: 4.0.1
-
   hookified@1.15.1: {}
 
   hookified@2.2.0: {}
@@ -6717,8 +6695,6 @@ snapshots:
       object-keys: 1.1.1
       safe-push-apply: 1.0.0
     optional: true
-
-  p-defer@4.0.1: {}
 
   p-limit@3.1.0:
     dependencies:
