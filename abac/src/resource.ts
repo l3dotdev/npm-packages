@@ -19,6 +19,13 @@ export class Resource<
 
 	constructor(public readonly name: Name) {}
 
+	public child<ChildName extends string>(name: ChildName) {
+		return new Resource<
+			`${Name}.${ChildName}`,
+			{ subject: Context["subject"]; object: UnsetMarker }
+		>(`${this.name}.${name}`);
+	}
+
 	public get title(): string | null {
 		return this._title;
 	}
