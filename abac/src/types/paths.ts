@@ -2,48 +2,37 @@ import type { Action, ActionMap, GenericAction, RuleCtx } from "../Action.js";
 import type { GenericResource, Resource } from "../Resource.js";
 import type { EmptyObject, Expand, MakeOptional, OptionalMarker, UnsetMarker } from "./core.js";
 
-type ActionNames<Actions extends ActionMap, ExcludeEmptyObjects extends boolean = false> = {
-	[actionName in keyof Actions]: Actions[actionName] extends Action<
-		infer ActionName,
-		any,
-		infer Context
-	>
+type ActionToName<A extends GenericAction, ExcludeEmptyObjects extends boolean = false> =
+	A extends Action<infer ActionName, any, infer Context>
 		? Context extends EmptyObject
 			? ExcludeEmptyObjects extends true
 				? never
 				: `:${ActionName}`
 			: `:${ActionName}`
 		: never;
-}[keyof Actions];
 
-export type OwnableActionPaths<Resources extends readonly [...GenericResource[]]> = {
-	[i in keyof Resources]: Resources[i] extends Resource<
-		infer Name,
-		any,
-		infer Actions extends ActionMap,
-		infer _ extends true
-	>
-		? `${Name}${ActionNames<Actions, true>}.own`
+type ResourceToActionPaths<R extends GenericResource> =
+	R extends Resource<infer Name, any, infer Actions extends ActionMap, infer Ownable>
+		? | `${Name}${ActionToName<Actions[keyof Actions]>}`
+			| (Ownable extends true ? `${Name}${ActionToName<Actions[keyof Actions], true>}.own` : never)
 		: never;
-}[keyof Resources];
 
-export type ActionPaths<Resources extends readonly [...GenericResource[]]> = {
-	[i in keyof Resources]: Resources[i] extends Resource<
-		infer Name,
-		any,
-		infer Actions extends ActionMap,
-		infer Ownable
-	>
-		? | `${Name}${ActionNames<Actions>}`
-			| (Ownable extends true ? `${Name}${ActionNames<Actions, true>}.own` : never)
-		: never;
-}[keyof Resources];
+export type OwnableActionPaths<Resources extends readonly [...GenericResource[]]> = Extract<
+	ResourceToActionPaths<Resources[number]>,
+	`${string}.own`
+>;
 
-export type WildcardActionPaths<Resources extends readonly [...GenericResource[]]> = {
-	[i in keyof Resources]: Resources[i] extends Resource<infer Name, any, any, infer Ownable>
+export type ActionPaths<Resources extends readonly [...GenericResource[]]> = ResourceToActionPaths<
+	Resources[number]
+>;
+
+type ResourceToWildcardPaths<R extends GenericResource> =
+	R extends Resource<infer Name, any, any, infer Ownable>
 		? `${Name}:*` | `${Name}.*` | (Ownable extends true ? `${Name}:*.own` : never)
 		: never;
-}[keyof Resources];
+
+export type WildcardActionPaths<Resources extends readonly [...GenericResource[]]> =
+	ResourceToWildcardPaths<Resources[number]>;
 
 export type InferResourceByName<
 	Resources extends readonly [...GenericResource[]],

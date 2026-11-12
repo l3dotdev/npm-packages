@@ -53,6 +53,16 @@ describe("Policy tests", () => {
 });
 
 function createABAC() {
+	const ShopResource = new ABAC.Resource("shop")
+		.withSubject<User>()
+		.withObject<Shop>()
+		.setOwnable()
+		.setTitle("Shops")
+		.withActions([
+			new ABAC.Action("view").setTitle("View the shop").setConfigurable(),
+			new ABAC.Action("delete").setTitle("Delete the shop")
+		]);
+
 	return new ABAC([
 		new ABAC.Resource("user")
 			.withSubject<User>()
@@ -64,17 +74,8 @@ function createABAC() {
 				new ABAC.Action("info.public").setTitle("Get public user info").setConfigurable(),
 				new ABAC.Action("delete").setTitle("Delete user")
 			]),
-		new ABAC.Resource("shop")
-			.withSubject<User>()
-			.withObject<Shop>()
-			.setOwnable()
-			.setTitle("Shops")
-			.withActions([
-				new ABAC.Action("view").setTitle("View the shop").setConfigurable(),
-				new ABAC.Action("delete").setTitle("Delete the shop")
-			]),
-		new ABAC.Resource("shop.product")
-			.withSubject<User>()
+		ShopResource,
+		ShopResource.child("product")
 			.withObject<Product>()
 			.setTitle("Products")
 			.withActions([

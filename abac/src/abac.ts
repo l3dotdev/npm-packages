@@ -33,10 +33,10 @@ export class ABAC<const Resources extends readonly [...GenericResource[]]> {
 
 	declare public $resources: Resources;
 	declare public $actions: ActionPaths<Resources>;
-	declare public $taggedActions: <TTag extends ActionTag>() => FilterActionPaths<
+	declare public $taggedActions: <Tag extends ActionTag>() => FilterActionPaths<
 		Resources,
 		any,
-		TTag
+		Tag
 	>;
 	declare public $filterActions: <TCtx>() => FilterActionPaths<Resources, TCtx>;
 

@@ -160,6 +160,7 @@ function createABAC() {
 	return new ABAC([
 		new ABAC.Resource("user")
 			.setTitle("Users")
+			.setOwnable()
 			.withActions([
 				new ABAC.Action("info").setTitle("Get user info").setConfigurable(),
 				new ABAC.Action("info.public")
