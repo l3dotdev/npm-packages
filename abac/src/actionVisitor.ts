@@ -63,7 +63,7 @@ export class ActionVisitor<Resources extends readonly [...GenericResource[]]> {
 			for (let i = path.length - 1; i > 0; i--) {
 				const cacheKey = path.slice(0, i).join(".");
 				if (stackCache.has(cacheKey)) {
-					stack = stackCache.get(cacheKey)!;
+					stack = [...stackCache.get(cacheKey)!];
 					break;
 				}
 			}

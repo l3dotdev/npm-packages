@@ -55,6 +55,22 @@ describe("ABAC tests", () => {
 					name: "delete",
 					title: "Delete products"
 				})
+			},
+			{
+				path: "shop.discount:create",
+				own: false,
+				action: expect.objectContaining({
+					name: "create",
+					title: "Create discounts"
+				})
+			},
+			{
+				path: "shop.discount:delete",
+				own: false,
+				action: expect.objectContaining({
+					name: "delete",
+					title: "Delete discounts"
+				})
 			}
 		]);
 	});
@@ -133,6 +149,30 @@ describe("ABAC tests", () => {
 								})
 							}
 						]
+					},
+					{
+						meta: expect.objectContaining({
+							name: "shop.discount",
+							title: "Discounts"
+						}),
+						children: [
+							{
+								path: "shop.discount:create",
+								own: false,
+								action: expect.objectContaining({
+									name: "create",
+									title: "Create discounts"
+								})
+							},
+							{
+								path: "shop.discount:delete",
+								own: false,
+								action: expect.objectContaining({
+									name: "delete",
+									title: "Delete discounts"
+								})
+							}
+						]
 					}
 				]
 			}
@@ -181,6 +221,12 @@ function createABAC() {
 				new ABAC.Action("create").setTitle("Create products").setConfigurable(),
 				new ABAC.Action("edit").setTitle("Edit products").setConfigurable(),
 				new ABAC.Action("delete").setTitle("Delete products").setConfigurable()
+			]),
+		new ABAC.Resource("shop.discount")
+			.setTitle("Discounts")
+			.withActions([
+				new ABAC.Action("create").setTitle("Create discounts").setConfigurable(),
+				new ABAC.Action("delete").setTitle("Delete discounts").setConfigurable()
 			])
 	]);
 }
