@@ -10,7 +10,7 @@ describe("ABAC tests", () => {
 		expect(actions).toEqual([
 			{
 				path: "user:info",
-				own: false,
+				own: true,
 				action: expect.objectContaining({
 					name: "info",
 					title: "Get user info"
@@ -18,7 +18,7 @@ describe("ABAC tests", () => {
 			},
 			{
 				path: "user:info.public",
-				own: false,
+				own: true,
 				action: expect.objectContaining({
 					name: "info.public",
 					title: "Get public user info"
@@ -72,7 +72,7 @@ describe("ABAC tests", () => {
 				children: [
 					{
 						path: "user:info",
-						own: false,
+						own: true,
 						action: expect.objectContaining({
 							name: "info",
 							title: "Get user info"
@@ -80,7 +80,7 @@ describe("ABAC tests", () => {
 					},
 					{
 						path: "user:info.public",
-						own: false,
+						own: true,
 						action: expect.objectContaining({
 							name: "info.public",
 							title: "Get public user info"
@@ -146,7 +146,7 @@ describe("ABAC tests", () => {
 		expect(actions).toEqual([
 			{
 				path: "user:info.public",
-				own: false,
+				own: true,
 				action: expect.objectContaining({
 					name: "info.public",
 					title: "Get public user info"
