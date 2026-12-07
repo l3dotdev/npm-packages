@@ -109,12 +109,14 @@ export class Policy<Resources extends [...GenericResource[]]> {
 	}
 
 	public allowOwn<Path extends OwnableActionPaths<Resources>>(
-		path: Path,
+		ownPath: Path,
 		checkOwnership: SimplifyPredicate<OwnershipPredicate<Resources, Path>>,
 		predicate?: SimplifyPredicate<RulePredicate<Resources, Path>>,
 		{ specitivity }: { specitivity?: Specitivity } = {}
 	) {
-		this.pushRule(path, PolicyFilters.allow(), specitivity);
+		const path = ownPath.endsWith(".own") ? ownPath.slice(0, -4) : ownPath;
+
+		this.pushRule(`${path}.own`, PolicyFilters.allow(), specitivity);
 		this.pushRule(
 			path,
 			(ctx: any, action: any) => {
@@ -143,12 +145,14 @@ export class Policy<Resources extends [...GenericResource[]]> {
 	}
 
 	public denyOwn<Path extends OwnableActionPaths<Resources>>(
-		path: Path,
+		ownPath: Path,
 		checkOwnership: SimplifyPredicate<OwnershipPredicate<Resources, Path>>,
 		otherPredicate?: SimplifyPredicate<RulePredicate<Resources, Path>>,
 		{ specitivity }: { specitivity?: Specitivity } = {}
 	) {
-		this.pushRule(path, PolicyFilters.deny(), specitivity);
+		const path = ownPath.endsWith(".own") ? ownPath.slice(0, -4) : ownPath;
+
+		this.pushRule(`${path}.own`, PolicyFilters.deny(), specitivity);
 		this.pushRule(
 			path,
 			(ctx: any, action: any) => {
